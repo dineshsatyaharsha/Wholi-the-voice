@@ -2,6 +2,12 @@
 
 A voice agent application built with LiveKit Agents, providing a real-time voice interface using Agents UI components and LiveKit JavaScript SDK.
 
+## Screenshot
+
+![Voice Agent App](./screenshot.png)
+
+> Add your screenshot here by replacing `screenshot.png` with your actual screenshot file
+
 ## Features
 
 - Real-time voice interaction with LiveKit Agents
