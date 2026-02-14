@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useSessionContext, useSessionMessages } from '@livekit/components-react';
+import { ConnectionState } from 'livekit-client';
 import type { AppConfig } from '@/app-config';
 import {
   AgentControlBar,
@@ -12,6 +13,7 @@ import { ChatTranscript } from '@/components/app/chat-transcript';
 import { TileLayout } from '@/components/app/tile-layout';
 import { cn } from '@/lib/shadcn/utils';
 import { Shimmer } from '../ai-elements/shimmer';
+import { toast } from 'sonner';
 
 const MotionBottom = motion.create('div');
 
@@ -93,6 +95,9 @@ export const SessionView = ({
   const { messages } = useSessionMessages(session);
   const [chatOpen, setChatOpen] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const [connectionState, setConnectionState] = useState<ConnectionState>(
+    session.room?.state ?? ConnectionState.Disconnected
+  );
 
   const controls: AgentControlBarControls = {
     leave: true,
@@ -101,6 +106,36 @@ export const SessionView = ({
     camera: appConfig.supportsVideoInput,
     screenShare: appConfig.supportsScreenShare,
   };
+
+  // Monitor connection state
+  useEffect(() => {
+    if (!session.room) return;
+
+    const handleConnectionStateChange = (state: ConnectionState) => {
+      setConnectionState(state);
+      
+      switch (state) {
+        case ConnectionState.Connecting:
+          toast.info('Connecting to voice agent...');
+          break;
+        case ConnectionState.Connected:
+          toast.success('Connected! Start speaking.');
+          break;
+        case ConnectionState.Reconnecting:
+          toast.warning('Connection lost. Reconnecting...');
+          break;
+        case ConnectionState.Disconnected:
+          toast.error('Disconnected from voice agent.');
+          break;
+      }
+    };
+
+    session.room.on('connectionStateChanged', handleConnectionStateChange);
+    
+    return () => {
+      session.room?.off('connectionStateChanged', handleConnectionStateChange);
+    };
+  }, [session.room]);
 
   useEffect(() => {
     const lastMessage = messages.at(-1);
@@ -130,7 +165,7 @@ export const SessionView = ({
         {/* Pre-connect message */}
         {appConfig.isPreConnectBufferEnabled && (
           <AnimatePresence>
-            {messages.length === 0 && (
+            {messages.length === 0 && connectionState === ConnectionState.Connected && (
               <MotionMessage
                 key="pre-connect-message"
                 duration={2}
@@ -138,7 +173,27 @@ export const SessionView = ({
                 {...SHIMMER_MOTION_PROPS}
                 className="pointer-events-none mx-auto block w-full max-w-2xl pb-4 text-center text-sm font-semibold"
               >
-                Agent is listening, ask it a question
+                {appConfig.agentName || 'Agent'} is listening, ask a question
+              </MotionMessage>
+            )}
+            {connectionState === ConnectionState.Connecting && (
+              <MotionMessage
+                key="connecting-message"
+                duration={2}
+                {...SHIMMER_MOTION_PROPS}
+                className="pointer-events-none mx-auto block w-full max-w-2xl pb-4 text-center text-sm font-semibold"
+              >
+                Connecting to voice agent...
+              </MotionMessage>
+            )}
+            {connectionState === ConnectionState.Reconnecting && (
+              <MotionMessage
+                key="reconnecting-message"
+                duration={2}
+                {...SHIMMER_MOTION_PROPS}
+                className="pointer-events-none mx-auto block w-full max-w-2xl pb-4 text-center text-sm font-semibold text-yellow-600"
+              >
+                Reconnecting...
               </MotionMessage>
             )}
           </AnimatePresence>

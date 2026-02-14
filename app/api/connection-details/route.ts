@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { AccessToken, type AccessTokenOptions, type VideoGrant } from 'livekit-server-sdk';
 import { RoomConfiguration } from '@livekit/protocol';
+import { connectionRateLimiter } from '@/lib/rate-limiter';
 
 type ConnectionDetails = {
   serverUrl: string;
@@ -19,6 +20,33 @@ export const revalidate = 0;
 
 export async function POST(req: Request) {
   try {
+    // Get client IP for rate limiting
+    const forwarded = req.headers.get('x-forwarded-for');
+    const ip = forwarded ? forwarded.split(',')[0] : 'unknown';
+
+    // Check rate limit
+    const rateLimitResult = connectionRateLimiter.check(ip);
+    if (!rateLimitResult.allowed) {
+      const resetDate = new Date(rateLimitResult.resetTime);
+      return new NextResponse(
+        JSON.stringify({
+          error: 'Rate limit exceeded',
+          message: 'Too many connection requests. Please try again later.',
+          resetTime: resetDate.toISOString(),
+        }),
+        {
+          status: 429,
+          headers: {
+            'Content-Type': 'application/json',
+            'X-RateLimit-Limit': '10',
+            'X-RateLimit-Remaining': '0',
+            'X-RateLimit-Reset': resetDate.toISOString(),
+            'Retry-After': Math.ceil((rateLimitResult.resetTime - Date.now()) / 1000).toString(),
+          },
+        }
+      );
+    }
+
     if (LIVEKIT_URL === undefined) {
       throw new Error('LIVEKIT_URL is not defined');
     }
@@ -51,13 +79,18 @@ export async function POST(req: Request) {
       participantToken: participantToken,
       participantName,
     };
+    
     const headers = new Headers({
       'Cache-Control': 'no-store',
+      'X-RateLimit-Limit': '10',
+      'X-RateLimit-Remaining': rateLimitResult.remaining.toString(),
+      'X-RateLimit-Reset': new Date(rateLimitResult.resetTime).toISOString(),
     });
+    
     return NextResponse.json(data, { headers });
   } catch (error) {
     if (error instanceof Error) {
-      console.error(error);
+      console.error('Connection details error:', error);
       return new NextResponse(error.message, { status: 500 });
     }
   }

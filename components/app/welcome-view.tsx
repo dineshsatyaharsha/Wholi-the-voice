@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
 
 function WelcomeImage() {
   return (
@@ -28,6 +30,36 @@ export const WelcomeView = ({
   onStartCall,
   ref,
 }: React.ComponentProps<'div'> & WelcomeViewProps) => {
+  const [isRequestingPermission, setIsRequestingPermission] = useState(false);
+
+  const handleStartCall = async () => {
+    setIsRequestingPermission(true);
+    
+    try {
+      // Request microphone permission explicitly
+      await navigator.mediaDevices.getUserMedia({ audio: true });
+      
+      // Permission granted, start the call
+      onStartCall();
+    } catch (error) {
+      console.error('Microphone permission error:', error);
+      
+      if (error instanceof DOMException) {
+        if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
+          toast.error('Microphone access denied. Please allow microphone access to use the voice agent.');
+        } else if (error.name === 'NotFoundError') {
+          toast.error('No microphone found. Please connect a microphone and try again.');
+        } else {
+          toast.error('Failed to access microphone. Please check your browser settings.');
+        }
+      } else {
+        toast.error('An unexpected error occurred. Please try again.');
+      }
+    } finally {
+      setIsRequestingPermission(false);
+    }
+  };
+
   return (
     <div ref={ref}>
       <section className="bg-background flex flex-col items-center justify-center text-center">
@@ -39,10 +71,11 @@ export const WelcomeView = ({
 
         <Button
           size="lg"
-          onClick={onStartCall}
+          onClick={handleStartCall}
+          disabled={isRequestingPermission}
           className="mt-6 w-64 rounded-full font-mono text-xs font-bold tracking-wider uppercase"
         >
-          {startButtonText}
+          {isRequestingPermission ? 'Requesting permission...' : startButtonText}
         </Button>
       </section>
 
