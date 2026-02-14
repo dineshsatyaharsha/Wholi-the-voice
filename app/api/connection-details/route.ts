@@ -8,6 +8,7 @@ type ConnectionDetails = {
   roomName: string;
   participantName: string;
   participantToken: string;
+  region?: string;
 };
 
 // NOTE: you are expected to define the following environment variables in `.env.local`:
@@ -15,10 +16,15 @@ const API_KEY = process.env.LIVEKIT_API_KEY;
 const API_SECRET = process.env.LIVEKIT_API_SECRET;
 const LIVEKIT_URL = process.env.LIVEKIT_URL;
 
+// Multi-region support
+const REGION = process.env.AWS_REGION || process.env.REGION || 'us-west-2';
+
 // don't cache the results
 export const revalidate = 0;
 
 export async function POST(req: Request) {
+  const startTime = Date.now();
+
   try {
     // Get client IP for rate limiting
     const forwarded = req.headers.get('x-forwarded-for');
@@ -33,6 +39,7 @@ export async function POST(req: Request) {
           error: 'Rate limit exceeded',
           message: 'Too many connection requests. Please try again later.',
           resetTime: resetDate.toISOString(),
+          region: REGION,
         }),
         {
           status: 429,
@@ -41,6 +48,7 @@ export async function POST(req: Request) {
             'X-RateLimit-Limit': '10',
             'X-RateLimit-Remaining': '0',
             'X-RateLimit-Reset': resetDate.toISOString(),
+            'X-Region': REGION,
             'Retry-After': Math.ceil((rateLimitResult.resetTime - Date.now()) / 1000).toString(),
           },
         }
@@ -60,6 +68,7 @@ export async function POST(req: Request) {
     // Parse agent configuration from request body
     const body = await req.json();
     const agentName: string = body?.room_config?.agents?.[0]?.agent_name;
+    const requestedRegion: string = body?.region;
 
     // Generate participant token
     const participantName = 'user';
@@ -72,12 +81,15 @@ export async function POST(req: Request) {
       agentName
     );
 
+    const responseTime = Date.now() - startTime;
+
     // Return connection details
     const data: ConnectionDetails = {
       serverUrl: LIVEKIT_URL,
       roomName,
       participantToken: participantToken,
       participantName,
+      region: REGION,
     };
     
     const headers = new Headers({
@@ -85,13 +97,29 @@ export async function POST(req: Request) {
       'X-RateLimit-Limit': '10',
       'X-RateLimit-Remaining': rateLimitResult.remaining.toString(),
       'X-RateLimit-Reset': new Date(rateLimitResult.resetTime).toISOString(),
+      'X-Region': REGION,
+      'X-Response-Time': `${responseTime}ms`,
     });
+    
+    console.log(`Connection created: region=${REGION}, room=${roomName}, responseTime=${responseTime}ms`);
     
     return NextResponse.json(data, { headers });
   } catch (error) {
     if (error instanceof Error) {
       console.error('Connection details error:', error);
-      return new NextResponse(error.message, { status: 500 });
+      return new NextResponse(
+        JSON.stringify({
+          error: error.message,
+          region: REGION,
+        }),
+        {
+          status: 500,
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Region': REGION,
+          },
+        }
+      );
     }
   }
 }
