@@ -73,9 +73,25 @@ export const WelcomeView = ({
           size="lg"
           onClick={handleStartCall}
           disabled={isRequestingPermission}
-          className="mt-6 w-64 rounded-full font-mono text-xs font-bold tracking-wider uppercase"
+          className="group relative mt-6 w-64 overflow-hidden rounded-full font-mono text-xs font-bold tracking-wider uppercase transition-all hover:scale-105 hover:shadow-xl"
         >
-          {isRequestingPermission ? 'Requesting permission...' : startButtonText}
+          {/* Animated background pulse */}
+          <span className="absolute inset-0 -z-10 animate-pulse bg-gradient-to-r from-primary/20 to-primary/40"></span>
+          
+          {/* Shimmer effect */}
+          <span className="absolute inset-0 -z-10 translate-x-[-100%] animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-white/20 to-transparent"></span>
+          
+          {isRequestingPermission ? (
+            <span className="flex items-center gap-2">
+              <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"></span>
+              Requesting permission...
+            </span>
+          ) : (
+            <span className="flex items-center gap-2">
+              <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-green-500"></span>
+              {startButtonText}
+            </span>
+          )}
         </Button>
       </section>
 

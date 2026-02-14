@@ -42,6 +42,7 @@ export function ChatTranscript({
   ...props
 }: ChatTranscriptProps & Omit<HTMLMotionProps<'div'>, 'ref'>) {
   const { state: agentState } = useAgent();
+  const isAgentThinking = agentState === 'thinking';
 
   return (
     <div className="absolute top-0 bottom-[135px] flex w-full flex-col md:bottom-[170px]">
@@ -57,6 +58,23 @@ export function ChatTranscript({
               messages={messages}
               className="mx-auto w-full max-w-2xl [&_.is-user>div]:rounded-[22px] [&>div>div]:px-4 [&>div>div]:pt-40 md:[&>div>div]:px-6"
             />
+            
+            {/* Typing indicator when agent is thinking */}
+            {isAgentThinking && messages.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
+                className="mx-auto flex w-full max-w-2xl items-center gap-2 px-4 text-sm text-muted-foreground md:px-6"
+              >
+                <div className="flex gap-1">
+                  <span className="inline-block h-2 w-2 animate-bounce rounded-full bg-current [animation-delay:-0.3s]"></span>
+                  <span className="inline-block h-2 w-2 animate-bounce rounded-full bg-current [animation-delay:-0.15s]"></span>
+                  <span className="inline-block h-2 w-2 animate-bounce rounded-full bg-current"></span>
+                </div>
+                <span>Agent is thinking...</span>
+              </motion.div>
+            )}
           </MotionContainer>
         )}
       </AnimatePresence>

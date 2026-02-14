@@ -1,5 +1,6 @@
 import { type MotionProps, motion } from 'motion/react';
 import { useVoiceAssistant } from '@livekit/components-react';
+import { useState, useEffect } from 'react';
 import { AppConfig } from '@/app-config';
 import { AgentAudioVisualizerAura } from '@/components/agents-ui/agent-audio-visualizer-aura';
 import {
@@ -23,16 +24,40 @@ interface AudioVisualizerProps extends MotionProps {
   className?: string;
 }
 
+// Dynamic visualizer selection based on agent state
+function getVisualizerForState(state: string, baseType?: string): string {
+  switch (state) {
+    case 'idle':
+      return 'wave'; // Gentle wave when idle
+    case 'listening':
+      return 'bar'; // Active bars when listening
+    case 'thinking':
+      return 'grid'; // Pulsing grid when thinking
+    case 'speaking':
+      return 'radial'; // Radial burst when speaking
+    default:
+      return baseType || 'bar';
+  }
+}
+
 export function AudioVisualizer({
   appConfig,
   isChatOpen,
   className,
   ...props
 }: AudioVisualizerProps) {
-  const { audioVisualizerType } = appConfig;
   const { state, audioTrack } = useVoiceAssistant();
+  const [activeVisualizer, setActiveVisualizer] = useState(appConfig.audioVisualizerType || 'bar');
 
-  switch (audioVisualizerType) {
+  // Dynamically change visualizer based on agent state
+  useEffect(() => {
+    const newVisualizer = getVisualizerForState(state, appConfig.audioVisualizerType);
+    setActiveVisualizer(newVisualizer);
+  }, [state, appConfig.audioVisualizerType]);
+
+  const visualizerType = activeVisualizer;
+
+  switch (visualizerType) {
     case 'aura': {
       const { audioVisualizerColor, audioVisualizerAuraColorShift } = appConfig;
       return (

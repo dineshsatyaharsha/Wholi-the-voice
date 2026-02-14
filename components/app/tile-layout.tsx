@@ -217,13 +217,22 @@ export function TileLayout({ chatOpen, appConfig }: TileLayoutProps) {
                     ...ANIMATION_TRANSITION,
                     delay: animationDelay,
                   }}
-                  className="drop-shadow-lg/20"
+                  className="relative drop-shadow-lg/20"
                 >
+                  {/* Active Indicator Badge */}
+                  <div className="absolute -top-1 -right-1 z-10 flex items-center gap-1 rounded-full bg-green-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-lg">
+                    <span className="relative flex h-2 w-2">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75"></span>
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-white"></span>
+                    </span>
+                    {isScreenShareEnabled ? 'SHARING' : 'CAMERA'}
+                  </div>
+                  
                   <VideoTrack
                     trackRef={cameraTrack || screenShareTrack}
                     width={(cameraTrack || screenShareTrack)?.publication.dimensions?.width ?? 0}
                     height={(cameraTrack || screenShareTrack)?.publication.dimensions?.height ?? 0}
-                    className="bg-muted aspect-square w-[90px] rounded-md object-cover"
+                    className="bg-muted aspect-square w-[90px] rounded-md object-cover ring-2 ring-green-500/50"
                   />
                 </MotionContainer>
               )}

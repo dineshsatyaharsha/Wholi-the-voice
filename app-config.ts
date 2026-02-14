@@ -34,8 +34,8 @@ export interface AppConfig {
 
 export const APP_CONFIG_DEFAULTS: AppConfig = {
   companyName: 'Dinesh Satya Harsha Koya',
-  pageTitle: 'Voice Agent',
-  pageDescription: 'A voice agent application',
+  pageTitle: 'Wholi - Voice Agent',
+  pageDescription: 'An intelligent voice assistant powered by AI',
 
   supportsChatInput: true,
   supportsVideoInput: true,
@@ -46,23 +46,19 @@ export const APP_CONFIG_DEFAULTS: AppConfig = {
   accent: '#002cf2',
   logoDark: '/lk-logo-dark.svg',
   accentDark: '#1fd5f9',
-  startButtonText: 'Start call',
+  startButtonText: 'Start Conversation',
 
-  // optional: audio visualization configuration
-  // audioVisualizerColor: '#002cf2',
-  // audioVisualizerColorDark: '#1fd5f9',
-  // audioVisualizerType: 'bar',
-  // audioVisualizerBarCount: 5,
-  // audioVisualizerType: 'radial',
-  // audioVisualizerRadialBarCount: 24,
-  // audioVisualizerRadialRadius: 100,
-  // audioVisualizerType: 'grid',
-  // audioVisualizerGridRowCount: 25,
-  // audioVisualizerGridColumnCount: 25,
-  // audioVisualizerType: 'wave',
-  // audioVisualizerWaveLineWidth: 3,
-  // audioVisualizerType: 'aura',
-  // audioVisualizerAuraColorShift: 0.3,
+  // Dynamic audio visualization - changes based on agent state
+  audioVisualizerType: 'bar', // Default, will change dynamically
+  audioVisualizerColor: '#002cf2',
+  audioVisualizerColorDark: '#1fd5f9',
+  audioVisualizerBarCount: 7,
+  audioVisualizerGridRowCount: 9,
+  audioVisualizerGridColumnCount: 9,
+  audioVisualizerRadialBarCount: 24,
+  audioVisualizerRadialRadius: 100,
+  audioVisualizerWaveLineWidth: 3,
+  audioVisualizerAuraColorShift: 0.3,
 
   // agent dispatch configuration
   agentName: process.env.AGENT_NAME ?? undefined,
